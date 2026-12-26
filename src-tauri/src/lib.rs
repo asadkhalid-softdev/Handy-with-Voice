@@ -8,6 +8,7 @@ mod catalog;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
+mod codex_talk;
 mod commands;
 pub mod engine_supervisor;
 mod helpers;
@@ -25,12 +26,14 @@ mod secure_input;
 mod settings;
 mod shortcut;
 mod signal_handle;
+mod streaming_latency;
 mod system_languages;
 mod transcription_coordinator;
 mod transcription_hook;
 mod tray;
 mod tray_i18n;
 mod utils;
+mod voice_control;
 pub mod webkit_renderer;
 
 pub use cli::CliArgs;
@@ -395,6 +398,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Create the recording overlay window (hidden by default)
     utils::create_recording_overlay(app_handle);
+    voice_control::initialize(app_handle);
+    codex_talk::initialize(app_handle);
 }
 
 #[tauri::command]
@@ -682,6 +687,18 @@ pub fn run(cli_args: CliArgs) {
 
     let specta_builder = Builder::<tauri::Wry>::new()
         .commands(collect_commands![
+            codex_talk::get_codex_talk_status,
+            codex_talk::configure_codex_talk,
+            codex_talk::check_codex_thread,
+            codex_talk::retry_codex_message,
+            codex_talk::discard_codex_message,
+            codex_talk::clear_codex_message_history,
+            codex_talk::load_codex_conversation,
+            codex_talk::clear_codex_conversation,
+            voice_control::get_voice_control_status,
+            voice_control::configure_voice_control,
+            voice_control::show_voice_control,
+            voice_control::open_wake_talk,
             shortcut::change_binding,
             shortcut::reset_binding,
             shortcut::change_shortcut_activation_setting,
@@ -731,6 +748,8 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_append_trailing_space_setting,
             shortcut::change_lazy_stream_close_setting,
             shortcut::change_vad_enabled_setting,
+            streaming_latency::get_streaming_latency_choices,
+            streaming_latency::change_streaming_latency_settings,
             shortcut::change_long_form_chunking_setting,
             shortcut::change_vad_backend_setting,
             shortcut::change_filler_word_removal_enabled_setting,
@@ -826,13 +845,20 @@ pub fn run(cli_args: CliArgs) {
             notices::NoticesChanged,
         ]);
 
-    #[cfg(debug_assertions)] // <- Only export on non-release builds
-    specta_builder
-        .export(
-            Typescript::default().bigint(BigIntExportBehavior::Number),
-            "../src/bindings.ts",
-        )
-        .expect("Failed to export typescript bindings");
+    #[cfg(debug_assertions)]
+    {
+        // A standalone preview can be launched from any working directory.
+        // Regenerate bindings only when its source checkout still exists.
+        let bindings = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/bindings.ts");
+        if bindings.parent().is_some_and(|parent| parent.is_dir()) {
+            specta_builder
+                .export(
+                    Typescript::default().bigint(BigIntExportBehavior::Number),
+                    bindings,
+                )
+                .expect("Failed to export typescript bindings");
+        }
+    }
 
     let invoke_handler = specta_builder.invoke_handler();
 
@@ -1172,6 +1198,10 @@ pub fn run(cli_args: CliArgs) {
     // `app` is only used by the macOS arm.
     #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
     app.run(|app, event| match &event {
+        tauri::RunEvent::Exit => {
+            voice_control::shutdown(app);
+            codex_talk::shutdown(app);
+        }
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
             // Fired when the already-running bundle is launched again from

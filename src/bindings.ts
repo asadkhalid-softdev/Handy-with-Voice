@@ -5,6 +5,102 @@
 
 
 export const commands = {
+async getCodexTalkStatus() : Promise<Result<CodexTalkStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_codex_talk_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async configureCodexTalk(config: CodexTalkSettings) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("configure_codex_talk", { config }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async checkCodexThread(threadId: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("check_codex_thread", { threadId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async retryCodexMessage() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retry_codex_message") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async discardCodexMessage() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("discard_codex_message") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async clearCodexMessageHistory() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("clear_codex_message_history") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async loadCodexConversation(threadId: string) : Promise<Result<CodexConversation, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("load_codex_conversation", { threadId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async clearCodexConversation(threadId: string) : Promise<Result<CodexConversation, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("clear_codex_conversation", { threadId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getVoiceControlStatus() : Promise<Result<VoiceStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_voice_control_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async configureVoiceControl(featureEnabled: boolean, enabled: boolean, phrase: string, silenceMs: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("configure_voice_control", { featureEnabled, enabled, phrase, silenceMs }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async showVoiceControl() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("show_voice_control") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async openWakeTalk() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_wake_talk") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeBinding(id: string, binding: string) : Promise<Result<BindingResponse, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_binding", { id, binding }) };
@@ -394,6 +490,17 @@ async changeLazyStreamCloseSetting(enabled: boolean) : Promise<Result<null, stri
 async changeVadEnabledSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_vad_enabled_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getStreamingLatencyChoices(modelId: string) : Promise<StreamingLatencyChoices | null> {
+    return await TAURI_INVOKE("get_streaming_latency_choices", { modelId });
+},
+async changeStreamingLatencySettings(values: Partial<{ [key in string]: number }>) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_streaming_latency_settings", { values }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1023,10 +1130,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 }
 },
 /**
- * Checks if the Mac is a laptop by detecting battery presence
- * 
- * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Stub implementation for non-macOS platforms
+ * Always returns false since laptop detection is macOS-specific
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -1088,7 +1193,7 @@ transcriptionJob: "transcription-job"
  * object, so a partial store can never fail the whole load (#1619).
  * Field-level defaults below take precedence where present.
  */
-export type AppSettings = { 
+export type AppSettings = { voice_control?: VoiceControlSettings; codex_talk: CodexTalkSettings;
 /**
  * Internal settings schema marker for one-time migrations. Fresh installs
  * start at the current version; existing stores missing this key are
@@ -1159,7 +1264,11 @@ vad_backend?: VadBackend;
  * degrades on long audio. Independent of `vad_enabled`, which only
  * decides whether silence is dropped from recordings.
  */
-long_form_chunking?: boolean; language_detection?: LanguageDetectionMode; 
+long_form_chunking?: boolean;
+/**
+ * Per-model streaming latency; absence preserves the engine default.
+ */
+streaming_latency_ms?: Partial<{ [key in string]: number }>; language_detection?: LanguageDetectionMode;
 /**
  * Seconds of speech the language detector hears (debug). Read through
  * [`AppSettings::language_detection_window_samples`], which clamps it.
@@ -1206,6 +1315,11 @@ export type ChineseScript =
  */
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
+export type CodexConversation = { thread_id: string; model: string; messages: ConversationMessage[]; active: boolean }
+export type CodexTalkMessage = { timestamp: number; text: string; thread_id: string; delivery: string }
+export type CodexTalkSettings = { feature_enabled: boolean; listening: boolean; phrase: string; shortcut: string; thread_id: string }
+export type CodexTalkStatus = { settings: CodexTalkSettings; phase: string; model: string | null; error: string | null; delivery: string | null; pending_text: string | null; pending_thread: string | null; history: CodexTalkMessage[]; conversation_busy: boolean }
+export type ConversationMessage = { turn_id: string | null; role: string; text: string; timestamp: number }
 export type CustomSounds = { start: boolean; stop: boolean }
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
@@ -1337,7 +1451,7 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "NoMicrophone" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
+export type NoticeCode = "WakeWordFailed" | "CodexTalkFailed" | "TranscriptionFailed" | "PasteFailed" | "NoMicrophone" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -1352,7 +1466,7 @@ export type NoticeLevel =
  * overlay: a file job finishes while the user is doing something else, and
  * `Model` is a switch the user made in Settings or the tray.
  */
-export type NoticeSource = "dictation" | "file" | "model"
+export type NoticeSource = "wakeword" | "codextalk" | "dictation" | "file" | "model"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -1499,6 +1613,8 @@ export type StreamTextEvent = { committed: string; tentative: string }
  * Semantic kind of "working" phase, used to localize the spinner label.
  */
 export type StreamWorkKind = "transcribing" | "polishing"
+export type StreamingLatencyChoices = { default_ms: number; presets: StreamingLatencyPreset[] }
+export type StreamingLatencyPreset = { latency_ms: number; accuracy_warning: boolean }
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
  * and `Dark` force one of the two palettes Handy already ships.
@@ -1548,6 +1664,20 @@ export type TranscriptionOutcome =
 "failed"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 export type VadBackend = "silero" | "earshot"
+export type VoiceControlSettings = {
+/**
+ * Master feature switch; pausing listening does not disable the feature.
+ */
+feature_enabled: boolean; enabled: boolean; phrase: string; silence_ms: number;
+/**
+ * Physical screen coordinates, including negative multi-monitor positions.
+ */
+position: [number, number] | null }
+export type VoiceStatus = { feature_enabled: boolean; enabled: boolean;
+/**
+ * disabled, paused, starting, listening, arming, recording, processing, error
+ */
+phase: string; phrase: string; silence_ms: number }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 
 /** tauri-specta globals **/

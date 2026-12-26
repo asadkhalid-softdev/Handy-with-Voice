@@ -172,6 +172,9 @@ pub fn open_microphone_privacy_settings() -> Result<(), String> {
 pub async fn update_microphone_mode(app: AppHandle, always_on: bool) -> Result<(), String> {
     // Update settings (fast, stays inline)
     let mut settings = get_settings(&app);
+    if always_on && settings.voice_control.enabled {
+        return Err("Pause wake-phrase listening before enabling Always-on Microphone.".into());
+    }
     settings.always_on_microphone = always_on;
     write_settings(&app, settings);
 
@@ -241,6 +244,10 @@ pub async fn set_selected_microphone(app: AppHandle, device_name: String) -> Res
         Some(device_name)
     };
     write_settings(&app, settings);
+
+    // Wake capture owns separate input streams; move those too so selecting a
+    // laptop mic cannot leave a Bluetooth headset in hands-free mode.
+    crate::voice_control::microphone_changed(&app);
 
     // Update the audio manager to use the new device. update_selected_device
     // can restart the cpal stream (blocking CoreAudio) — run it on a blocking

@@ -45,3 +45,14 @@ result
 
 # Python bytecode (scripts/)
 __pycache__/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.sqlite
+*.sqlite3
