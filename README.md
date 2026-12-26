@@ -1,9 +1,29 @@
-# Handy
+# Handy Voice for Windows
 
-This personal **Handy Voice** fork adds offline English wake-phrase dictation
-and a movable Windows microphone control with pause/resume. See
-[Windows wake-phrase setup and development](docs/WINDOWS_WAKE_WORD.md).
-Official automatic updates are disabled in this fork.
+Handy Voice is an independent fork of **[Handy by CJ Pais and contributors](https://github.com/cjpais/Handy)**. It builds on Handy's local speech recognition and adds hands-free controls for Windows. The original project is available at [cjpais/Handy](https://github.com/cjpais/Handy) under the [MIT license](LICENSE).
+
+**[Download Handy Voice for Windows x64](https://github.com/asadkhalid-softdev/Handy-with-Voice/releases)** · [Setup and troubleshooting](docs/WINDOWS_WAKE_WORD.md)
+
+## What's different
+
+- **Wake-Talk** starts dictation when you say “hey handy”. Wait for the bell, speak, then pause to paste into the active app.
+- **Floating microphone controls** let you pause listening, resume or open settings without switching windows.
+- **Codex-Talk** sends a transcript to a Windows Codex desktop thread you select. It has a separate wake phrase and shortcut. Ordinary dictation still pastes into the focused app.
+- **Streaming latency controls** let you adjust how quickly supported models process speech.
+
+## Install Handy Voice
+
+1. Download the Windows x64 setup EXE from this fork's [releases](https://github.com/asadkhalid-softdev/Handy-with-Voice/releases). The beta is unsigned, so Windows may display an unknown publisher warning. Compare the file's SHA-256 hash with the published checksum.
+2. Run setup, launch Handy Voice, grant microphone access and download a transcription model. If you also use upstream Handy, quit it first to avoid shortcut conflicts.
+3. Open **Wake-Talk** to configure your phrase and start listening. For optional **Codex-Talk**, open a thread in Codex desktop and enter its ID in Handy Voice. No thread is preconfigured.
+
+**Privacy:** Speech recognition runs locally. Enabling Codex-Talk sends dictated text to Codex for processing under the selected thread's permissions. Anyone within microphone range could trigger a spoken command. Pause listening when you do not want voice activation.
+
+Handy Voice has separate settings and does not install upstream updates. Get new versions from this fork's releases.
+
+## Original Handy documentation
+
+The following documentation describes upstream Handy. Its download links and package manager commands install the original app.
 
 [![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/WVBeWsNXK4)
 

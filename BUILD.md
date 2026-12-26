@@ -243,24 +243,16 @@ Artifacts then land in `C:\h\release\...` instead of the repo's
 it is only picked up by freshly started processes. Then `bun run tauri dev`
 and `bun run tauri build` work normally.
 
-### Windows `tauri build` fails at bundling with `program not found`
+### Handy Voice Windows installer
 
-If the build compiles all the way to `Built application at: ...\handy.exe` and
-then fails with:
-
-```
-Signing C:\...\handy.exe with a custom signing command
-failed to bundle project `program not found`
-```
-
-that's the code-signing step: `tauri.conf.json` configures a custom
-`signCommand` (`trusted-signing-cli`, Azure Trusted Signing) that only exists
-in the release CI environment. Local development doesn't need it:
+This fork builds an unsigned NSIS installer and disables automatic updates.
+After completing the Windows prerequisites above, run:
 
 ```powershell
-# Development (no bundling/signing at all):
-bun run tauri dev
-
-# Or compile a release binary without the installer/signing step:
-bun run tauri build --no-bundle
+bun run tauri build --bundles nsis
 ```
+
+For distribution, set HANDY_VC_REDIST_DIRS to the semicolon-separated paths of
+the x64 CRT and OpenMP redistributable directories from the Visual Studio
+toolchain before building. Verify the installed files include the runtime DLLs,
+the Silero VAD model and LICENSE.txt.

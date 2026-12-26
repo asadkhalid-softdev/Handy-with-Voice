@@ -2460,7 +2460,7 @@ dependencies = [
 
 [[package]]
 name = "handy"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2522,8 +2522,8 @@ dependencies = [
  "tempfile",
  "tokio",
  "transcribe-cpp",
- "webkit2gtk-sys",
  "uuid",
+ "webkit2gtk-sys",
  "webview2-com",
  "whatlang",
  "windows 0.61.3",
